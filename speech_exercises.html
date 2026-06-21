@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Speech Exercises – Nikita</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #dff0f7 0%, #d4ecd0 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 24px;
+      padding: 40px 36px;
+      width: 100%;
+      max-width: 680px;
+      box-shadow: 0 12px 48px rgba(0,0,0,0.12);
+    }
+
+    /* ── Typography ── */
+    h1  { font-size: 34px; color: #1a4f7a; text-align: center; margin-bottom: 6px; }
+    h2  { font-size: 22px; color: #1a4f7a; text-align: center; margin-bottom: 18px; }
+    .subtitle { font-size: 18px; color: #666; text-align: center; margin-bottom: 28px; }
+    .instruction { font-size: 19px; color: #444; text-align: center; margin-bottom: 14px; line-height: 1.4; }
+
+    /* ── Exercise menu ── */
+    .ex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .ex-btn {
+      border: 2px solid #1a4f7a; border-radius: 14px;
+      padding: 20px 14px; background: #fff; color: #1a4f7a;
+      font-size: 16px; cursor: pointer; text-align: center;
+      transition: background 0.18s, color 0.18s;
+    }
+    .ex-btn:hover { background: #1a4f7a; color: #fff; }
+    .ex-btn strong { display: block; font-size: 18px; margin-bottom: 4px; }
+    .ex-btn small  { font-size: 13px; color: inherit; opacity: 0.75; }
+
+    /* ── Prompt box ── */
+    .prompt-box {
+      background: #eef6ff;
+      border-left: 6px solid #1a4f7a;
+      border-radius: 12px;
+      padding: 22px 18px;
+      font-size: 32px;
+      font-weight: bold;
+      color: #102c45;
+      text-align: center;
+      min-height: 82px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 16px 0;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    /* ── Progress ── */
+    .progress-label { font-size: 15px; color: #777; text-align: center; margin-bottom: 6px; }
+    .progress-bar { background: #e0e0e0; border-radius: 99px; height: 18px; overflow: hidden; margin-bottom: 6px; }
+    .progress-fill { background: linear-gradient(to right, #1a4f7a, #2ecc71); height: 100%; border-radius: 99px; transition: width 0.35s; }
+    .score-label { font-size: 17px; color: #1a4f7a; font-weight: bold; text-align: center; margin-bottom: 12px; }
+
+    /* ── Listening indicator ── */
+    .listening-row {
+      display: none; align-items: center; justify-content: center; gap: 12px;
+      background: #fff9e6; border: 1px solid #f0c040; border-radius: 10px;
+      padding: 14px; font-size: 18px; color: #7a5c00; margin: 8px 0;
+    }
+    .listening-row.on { display: flex; }
+    .dot { width: 18px; height: 18px; background: #e74c3c; border-radius: 50%; animation: blink 0.9s infinite; }
+    @keyframes blink { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.3)} }
+
+    /* ── Heard / feedback ── */
+    .heard-text { font-size: 15px; color: #888; text-align: center; font-style: italic; min-height: 22px; margin: 4px 0; }
+
+    .feedback {
+      border-radius: 12px; padding: 16px;
+      font-size: 20px; font-weight: bold; text-align: center;
+      margin: 12px 0; display: none; line-height: 1.4;
+    }
+    .feedback.ok  { background: #d4edda; color: #155724; border: 2px solid #b8dfc6; }
+    .feedback.bad { background: #f8d7da; color: #721c24; border: 2px solid #f1b2b7; }
+
+    /* ── Buttons ── */
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 14px 0; }
+    .btn {
+      padding: 14px 26px; border: none; border-radius: 12px;
+      font-size: 19px; font-weight: bold; cursor: pointer; transition: opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-blue   { background: #1a4f7a; color: #fff; }
+    .btn-blue:not(:disabled):hover { background: #143e60; }
+    .btn-green  { background: #27ae60; color: #fff; }
+    .btn-green:not(:disabled):hover { background: #1e8c4d; }
+    .btn-grey   { background: #95a5a6; color: #fff; }
+    .btn-grey:not(:disabled):hover { background: #7f8c8d; }
+    .btn-sm     { font-size: 15px; padding: 10px 18px; }
+
+    /* ── Text input fallback ── */
+    .text-fallback { display: flex; gap: 8px; margin-top: 10px; }
+    .text-fallback input {
+      flex: 1; padding: 12px 14px; border: 2px solid #ccc; border-radius: 10px;
+      font-size: 18px; outline: none;
+    }
+    .text-fallback input:focus { border-color: #1a4f7a; }
+
+    /* ── Level badge ── */
+    .badge {
+      display: inline-block; padding: 5px 16px; border-radius: 99px;
+      font-size: 14px; font-weight: bold; margin: 4px auto; text-align: center;
+    }
+    .badge-easy { background: #d4edda; color: #155724; }
+    .badge-hard { background: #fff3cd; color: #856404; }
+
+    /* ── Results ── */
+    .results-wrap { text-align: center; }
+    .big-score { font-size: 70px; font-weight: bold; color: #27ae60; margin: 16px 0; }
+    .encourage { font-size: 22px; color: #1a4f7a; margin-bottom: 24px; }
+
+    /* ── Screens ── */
+    .screen { display: none; }
+    .screen.on { display: block; }
+
+    .home-link {
+      display: block; text-align: center; margin-top: 18px;
+      font-size: 15px; color: #999; cursor: pointer; text-decoration: underline;
+    }
+    .home-link:hover { color: #555; }
+
+    .chrome-note { text-align: center; font-size: 13px; color: #aaa; margin-top: 18px; }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <!-- ══════════ WELCOME ══════════ -->
+  <div id="s-welcome" class="screen on">
+    <h1>Hello, Nikita! 👋</h1>
+    <p class="subtitle">Choose an exercise to begin!</p>
+
+    <div class="ex-grid">
+      <button class="ex-btn" onclick="startExercise(1)">
+        <strong>Exercise 1</strong>
+        Word Spelling
+        <small>I say a word – you spell it!</small>
+      </button>
+      <button class="ex-btn" onclick="startExercise(2)">
+        <strong>Exercise 2</strong>
+        Guess the Word
+        <small>I spell it – you say it!</small>
+      </button>
+      <button class="ex-btn" onclick="startExercise(3)">
+        <strong>Exercise 3</strong>
+        Opposites
+        <small>Say the opposite word!</small>
+      </button>
+      <button class="ex-btn" onclick="startExercise(4)">
+        <strong>Exercise 4</strong>
+        Finish the Phrase
+        <small>Complete the saying!</small>
+      </button>
+    </div>
+    <button class="ex-btn" style="width:100%" onclick="startExercise(5)">
+      <strong>Exercise 5</strong>
+      Count Backwards
+      <small>Count from 20 down to 1!</small>
+    </button>
+
+    <p class="chrome-note">⚠️ Use Google Chrome for best voice recognition results.</p>
+  </div>
+
+  <!-- ══════════ EXERCISE ══════════ -->
+  <div id="s-exercise" class="screen">
+    <h2 id="ex-title"></h2>
+
+    <div class="progress-label" id="prog-label">Question 1 of 20</div>
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:5%"></div></div>
+    <div class="score-label" id="score-lbl">Score: 0 / 0</div>
+
+    <div style="text-align:center" id="badge-wrap"></div>
+
+    <p class="instruction" id="ex-instruction"></p>
+    <div class="prompt-box" id="ex-prompt"></div>
+
+    <div class="listening-row" id="listen-row">
+      <div class="dot"></div>
+      <span>Listening… speak clearly!</span>
+    </div>
+
+    <div class="heard-text" id="heard-text"></div>
+    <div class="feedback" id="feedback-box"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-blue"  id="btn-listen" onclick="startListening()">🎤 Listen</button>
+      <button class="btn btn-grey"  id="btn-repeat" onclick="repeatPrompt()">🔊 Repeat</button>
+      <button class="btn btn-green" id="btn-next"   onclick="nextQuestion()" style="display:none">Next ➡️</button>
+    </div>
+
+    <div class="text-fallback">
+      <input type="text" id="txt-answer" placeholder="Or type your answer here…" onkeydown="if(event.key==='Enter')submitText()">
+      <button class="btn btn-blue btn-sm" onclick="submitText()">Submit</button>
+    </div>
+
+    <span class="home-link" onclick="goHome()">🏠 Back to Home</span>
+  </div>
+
+  <!-- ══════════ RESULTS ══════════ -->
+  <div id="s-results" class="screen">
+    <div class="results-wrap">
+      <h2>Well done, Nikita! 🌟</h2>
+      <div class="big-score" id="final-score">0/20</div>
+      <div class="encourage" id="final-msg"></div>
+      <div class="btn-row">
+        <button class="btn btn-blue"  onclick="goHome()">Try Another Exercise</button>
+        <button class="btn btn-green" onclick="retryExercise()">Try Again 🔄</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /card -->
+
+<script>
+// ═══════════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════════
+
+const WORDS_4_5 = [
+  'ball','cake','door','fish','game','hand','jump','king','lamp','moon',
+  'nose','park','rain','rock','sand','tall','tree','walk','yard','blue',
+  'fire','gold','hope','iron','keep','life','milk','road','snow','book',
+  'farm','bird','ship','flag','drum','frog','glad','hill','kite','leaf',
+  'melt','nest','play','rest','star','coin','dark','edge','face','glow'
+];
+
+const WORDS_6 = [
+  'basket','bridge','candle','dancer','finger','garden','hammer',
+  'island','jungle','kitten','mirror','napkin','orange','pencil',
+  'rabbit','school','sunset','temple','violin','window','butter',
+  'castle','donkey','flower','hunter','insect','locket','muffin',
+  'noodle','pillow','rocket','silver','spider','stones','tunnel'
+];
+
+const ANTONYMS = [
+  { word:'hot',    answers:['cold','cool','chilly','icy','freezing'] },
+  { word:'big',    answers:['small','little','tiny','mini','petite'] },
+  { word:'fast',   answers:['slow','sluggish','leisurely'] },
+  { word:'light',  answers:['dark','darkness','heavy'] },
+  { word:'happy',  answers:['sad','unhappy','upset','miserable','sorrowful'] },
+  { word:'good',   answers:['bad','evil','naughty','wicked','poor'] },
+  { word:'tall',   answers:['short','small','little','low'] },
+  { word:'old',    answers:['new','young','fresh','modern','recent'] },
+  { word:'hard',   answers:['soft','easy','gentle','simple'] },
+  { word:'clean',  answers:['dirty','messy','filthy','grimy'] },
+  { word:'loud',   answers:['quiet','soft','silent','hushed','calm'] },
+  { word:'open',   answers:['closed','shut','close'] },
+  { word:'love',   answers:['hate','dislike','despise','loathe'] },
+  { word:'strong', answers:['weak','frail','fragile','feeble'] },
+  { word:'rich',   answers:['poor','broke','impoverished','needy'] },
+  { word:'early',  answers:['late','tardy','delayed'] },
+  { word:'true',   answers:['false','untrue','wrong','incorrect','fake'] },
+  { word:'brave',  answers:['scared','cowardly','afraid','fearful','timid'] },
+  { word:'full',   answers:['empty','vacant','hollow','bare','depleted'] },
+  { word:'smooth', answers:['rough','bumpy','coarse','jagged','uneven'] },
+];
+
+const IDIOMS = [
+  {
+    partial:'An apple a day…',
+    completion:'keeps the doctor away',
+    keywords:['doctor','away'],
+    full:'An apple a day keeps the doctor away'
+  },
+  {
+    partial:'Every cloud has…',
+    completion:'a silver lining',
+    keywords:['silver','lining'],
+    full:'Every cloud has a silver lining'
+  },
+  {
+    partial:'Actions speak louder than…',
+    completion:'words',
+    keywords:['words','word'],
+    full:'Actions speak louder than words'
+  },
+  {
+    partial:'The early bird catches…',
+    completion:'the worm',
+    keywords:['worm'],
+    full:'The early bird catches the worm'
+  },
+  {
+    partial:"Don't judge a book by its…",
+    completion:'cover',
+    keywords:['cover'],
+    full:"Don't judge a book by its cover"
+  },
+  {
+    partial:'When it rains…',
+    completion:'it pours',
+    keywords:['pours','pour'],
+    full:'When it rains it pours'
+  },
+  {
+    partial:'There is light at the end of…',
+    completion:'the tunnel',
+    keywords:['tunnel'],
+    full:'There is light at the end of the tunnel'
+  },
+];
+
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+let exNum        = 0;
+let questions    = [];
+let qIdx         = 0;
+let score        = 0;
+let ex2Correct   = 0;      // correct answers in ex2 for difficulty tracking
+let leveledUp    = false;  // ex2 difficulty flag
+let recognition  = null;
+const synth      = window.speechSynthesis;
+
+// ═══════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function speak(text, cb) {
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate  = 0.88;
+  u.pitch = 1.05;
+  u.volume = 1;
+  if (cb) u.onend = cb;
+  synth.speak(u);
+}
+
+// Speak each letter separated by commas so TTS pauses naturally
+function spellAloud(word, cb) {
+  const spelled = word.toUpperCase().split('').join(', ');
+  speak('Listen carefully. ' + spelled, cb);
+}
+
+function normalize(text) {
+  // Strip spaces, hyphens, commas, punctuation → lowercase
+  return text.toLowerCase().replace(/[-,.\s']/g, '').replace(/[^a-z0-9]/g, '');
+}
+
+// Map spoken letter names → actual letters (fallback for TTS→STT echo)
+const PHONETIC = {
+  ay:'a', bee:'b', see:'c', dee:'d', gee:'g', aitch:'h',
+  jay:'j', kay:'k', el:'l', em:'m', en:'n', pee:'p',
+  ar:'r', ess:'s', tee:'t', vee:'v', ex:'x', why:'y',
+  zee:'z', zed:'z'
+};
+function normalizeSpelling(text) {
+  const base = normalize(text);
+  if (base) return base;
+  // try phonetic
+  const parts = text.toLowerCase().replace(/[^a-z\s]/g,'').trim().split(/\s+/);
+  return parts.map(p => PHONETIC[p] || p).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  SCREENS
+// ═══════════════════════════════════════════════
+function show(id) {
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+}
+
+function goHome() {
+  synth.cancel();
+  stopListening();
+  show('s-welcome');
+}
+
+// ═══════════════════════════════════════════════
+//  START EXERCISE
+// ═══════════════════════════════════════════════
+function startExercise(n) {
+  exNum = n; qIdx = 0; score = 0; ex2Correct = 0; leveledUp = false;
+
+  switch (n) {
+    case 1: questions = shuffle(WORDS_4_5).slice(0,20); break;
+    case 2: questions = shuffle(WORDS_4_5).slice(0,20); break;
+    case 3: questions = shuffle(ANTONYMS).slice(0,20);  break;
+    case 4: questions = shuffle(IDIOMS).slice(0,7);     break;
+    case 5: questions = Array.from({length:20},(_,i)=>20-i); break; // [20..1]
+  }
+
+  const TITLES = {
+    1:'Exercise 1 – Word Spelling',
+    2:'Exercise 2 – Guess the Word',
+    3:'Exercise 3 – Opposites',
+    4:'Exercise 4 – Finish the Phrase',
+    5:'Exercise 5 – Count Backwards',
+  };
+  document.getElementById('ex-title').textContent = TITLES[n];
+  show('s-exercise');
+  renderQuestion();
+}
+
+function retryExercise() { startExercise(exNum); }
+
+// ═══════════════════════════════════════════════
+//  RENDER QUESTION
+// ═══════════════════════════════════════════════
+function renderQuestion() {
+  const total = questions.length;
+
+  // Reset UI
+  document.getElementById('prog-label').textContent = `Question ${qIdx+1} of ${total}`;
+  document.getElementById('prog-fill').style.width  = `${((qIdx+1)/total)*100}%`;
+  document.getElementById('score-lbl').textContent  = `Score: ${score} / ${qIdx}`;
+  document.getElementById('feedback-box').style.display = 'none';
+  document.getElementById('feedback-box').className = 'feedback';
+  document.getElementById('heard-text').textContent = '';
+  document.getElementById('txt-answer').value       = '';
+  document.getElementById('btn-next').style.display  = 'none';
+  document.getElementById('btn-listen').style.display = 'inline-block';
+  document.getElementById('badge-wrap').innerHTML    = '';
+
+  const q = questions[qIdx];
+
+  switch (exNum) {
+    case 1: renderEx1(q); break;
+    case 2: renderEx2(q); break;
+    case 3: renderEx3(q); break;
+    case 4: renderEx4(q); break;
+    case 5: renderEx5(q); break;
+  }
+}
+
+// ─── Exercise 1 ───────────────────────────────
+function renderEx1(word) {
+  document.getElementById('ex-instruction').textContent =
+    'Listen to the word, then spell it out loud – one letter at a time!';
+  document.getElementById('ex-prompt').textContent = word.toUpperCase();
+  speak(`Spell the word: ${word}`);
+}
+
+// ─── Exercise 2 ───────────────────────────────
+function renderEx2(word) {
+  // Level-up check: after 10 questions, if ≥7 correct, switch to 6-letter words
+  if (qIdx === 10 && !leveledUp) {
+    if (ex2Correct >= 7) {
+      leveledUp = true;
+      const harder = shuffle(WORDS_6).slice(0, 10);
+      questions = [...questions.slice(0, 10), ...harder];
+      const badge = document.getElementById('badge-wrap');
+      badge.innerHTML = '<span class="badge badge-hard">⭐ Level Up! Longer words now!</span>';
+      speak("Fantastic! You're doing so well – let's try some longer words!", () => doRenderEx2(questions[qIdx]));
+      return;
+    }
+  }
+  doRenderEx2(word);
+}
+function doRenderEx2(word) {
+  document.getElementById('ex-instruction').textContent =
+    'Listen carefully to each letter I spell, then tell me the word!';
+  document.getElementById('ex-prompt').textContent = word.toUpperCase().split('').join(' – ');
+  spellAloud(word);
+}
+
+// ─── Exercise 3 ───────────────────────────────
+function renderEx3(pair) {
+  document.getElementById('ex-instruction').textContent =
+    'Say the OPPOSITE of the word you see and hear!';
+  document.getElementById('ex-prompt').textContent = pair.word.toUpperCase();
+  speak(`What is the opposite of: ${pair.word}?`);
+}
+
+// ─── Exercise 4 ───────────────────────────────
+function renderEx4(idiom) {
+  document.getElementById('ex-instruction').textContent =
+    'Complete the phrase! Say the missing part.';
+  document.getElementById('ex-prompt').textContent = idiom.partial;
+  speak(`Complete this phrase: ${idiom.partial}`);
+}
+
+// ─── Exercise 5 ───────────────────────────────
+function renderEx5(number) {
+  document.getElementById('ex-instruction').textContent =
+    "We're counting backwards! Say the number shown on screen.";
+  document.getElementById('ex-prompt').textContent = String(number);
+  speak(`Now say the number: ${number}`);
+}
+
+// ═══════════════════════════════════════════════
+//  REPEAT PROMPT
+// ═══════════════════════════════════════════════
+function repeatPrompt() {
+  synth.cancel();
+  const q = questions[qIdx];
+  switch (exNum) {
+    case 1: speak(`Spell the word: ${q}`); break;
+    case 2: spellAloud(q); break;
+    case 3: speak(`What is the opposite of: ${q.word}?`); break;
+    case 4: speak(`Complete this phrase: ${q.partial}`); break;
+    case 5: speak(`Say the number: ${q}`); break;
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  SPEECH RECOGNITION
+// ═══════════════════════════════════════════════
+function startListening() {
+  if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+    alert('Speech recognition is not supported. Please use Google Chrome.\nYou can also type your answer in the text box below.');
+    return;
+  }
+  synth.cancel();
+  stopListening();
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = 'en-US';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 5;
+
+  recognition.onstart = () => {
+    document.getElementById('listen-row').classList.add('on');
+    document.getElementById('btn-listen').disabled = true;
+    document.getElementById('btn-repeat').disabled = true;
+  };
+  recognition.onend = () => {
+    document.getElementById('listen-row').classList.remove('on');
+    document.getElementById('btn-listen').disabled = false;
+    document.getElementById('btn-repeat').disabled = false;
+  };
+  recognition.onerror = e => {
+    const msg = e.error === 'no-speech' ? "I didn't hear anything – try again!" : `Mic error: ${e.error}`;
+    document.getElementById('heard-text').textContent = msg;
+  };
+  recognition.onresult = e => {
+    // Use the best alternative
+    const transcript = e.results[0][0].transcript;
+    document.getElementById('heard-text').textContent = `I heard: "${transcript}"`;
+    processAnswer(transcript);
+  };
+
+  recognition.start();
+}
+
+function stopListening() {
+  if (recognition) { try { recognition.stop(); } catch(_) {} recognition = null; }
+}
+
+function submitText() {
+  const val = document.getElementById('txt-answer').value.trim();
+  if (!val) return;
+  document.getElementById('heard-text').textContent = `You typed: "${val}"`;
+  stopListening();
+  processAnswer(val);
+}
+
+// ═══════════════════════════════════════════════
+//  ANSWER PROCESSING
+// ═══════════════════════════════════════════════
+function processAnswer(text) {
+  switch (exNum) {
+    case 1: checkEx1(text); break;
+    case 2: checkEx2(text); break;
+    case 3: checkEx3(text); break;
+    case 4: checkEx4(text); break;
+    case 5: checkEx5(text); break;
+  }
+}
+
+function checkEx1(text) {
+  const word = questions[qIdx];
+  // Accept if: stripped text = word, OR normalizing phonetics = word
+  const a = normalizeSpelling(text);
+  const correct = a === word.toLowerCase();
+  if (correct) {
+    showFeedback(true, `✅ Correct! "${word.toUpperCase()}" – Wonderful!`);
+    score++;
+  } else {
+    const spelled = word.toUpperCase().split('').join(' – ');
+    showFeedback(false, `❌ The correct spelling is: ${spelled}`);
+    speak(`The correct spelling is: ${word.split('').join(', ')}`);
+  }
+}
+
+function checkEx2(text) {
+  const word = questions[qIdx];
+  const a = normalize(text);
+  const correct = a === word.toLowerCase();
+  if (correct) {
+    showFeedback(true, `✅ Yes! The word is "${word.toUpperCase()}" – Great job! 🎉`);
+    score++;
+    ex2Correct++;
+  } else {
+    showFeedback(false, `❌ The word was "${word.toUpperCase()}". Listen to each letter next time!`);
+    speak(`The word was: ${word}`);
+  }
+}
+
+function checkEx3(text) {
+  const pair = questions[qIdx];
+  const a = text.toLowerCase().replace(/[^a-z\s]/g,'').trim();
+  const words = a.split(/\s+/);
+  const correct = pair.answers.some(ans =>
+    words.some(w => w === ans || ans.startsWith(w) || w.startsWith(ans))
+  );
+  if (correct) {
+    showFeedback(true, `✅ "${pair.word.toUpperCase()}" → Correct opposite! Great thinking! 🌟`);
+    score++;
+  } else {
+    const best = pair.answers[0];
+    showFeedback(false, `❌ The opposite of "${pair.word}" is "${best}".`);
+    speak(`The opposite of ${pair.word} is ${best}.`);
+  }
+}
+
+function checkEx4(text) {
+  const idiom = questions[qIdx];
+  const a = text.toLowerCase().replace(/[^a-z\s]/g,'');
+  const matched = idiom.keywords.filter(kw => a.includes(kw));
+  const correct = matched.length >= 1;
+  if (correct) {
+    showFeedback(true, `✅ "${idiom.full}" – Excellent!`);
+    score++;
+  } else {
+    showFeedback(false, `❌ The complete phrase is:\n"${idiom.full}"`);
+    speak(`The complete phrase is: ${idiom.full}`);
+  }
+}
+
+function checkEx5(text) {
+  const number = questions[qIdx];
+  const NUMBER_WORDS = {
+    1:'one',2:'two',3:'three',4:'four',5:'five',6:'six',7:'seven',
+    8:'eight',9:'nine',10:'ten',11:'eleven',12:'twelve',13:'thirteen',
+    14:'fourteen',15:'fifteen',16:'sixteen',17:'seventeen',18:'eighteen',
+    19:'nineteen',20:'twenty'
+  };
+  const a = text.toLowerCase().replace(/[^a-z0-9\s]/g,'').trim();
+  const forms = [String(number), NUMBER_WORDS[number]].filter(Boolean);
+  const correct = forms.some(f => a.includes(f));
+  if (correct) {
+    showFeedback(true, `✅ ${number}! Keep going! 🎉`);
+    score++;
+  } else {
+    showFeedback(false, `❌ I heard "${text}". The number is ${number}. Let's continue!`);
+    speak(`The number is ${number}.`);
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  FEEDBACK & NAVIGATION
+// ═══════════════════════════════════════════════
+function showFeedback(ok, msg) {
+  const box = document.getElementById('feedback-box');
+  box.textContent = msg;
+  box.className   = `feedback ${ok ? 'ok' : 'bad'}`;
+  box.style.display = 'block';
+  document.getElementById('btn-listen').style.display = 'none';
+  document.getElementById('btn-next').style.display   = 'inline-block';
+  if (ok) speak('Wonderful!');
+}
+
+function nextQuestion() {
+  qIdx++;
+  if (qIdx >= questions.length) {
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  RESULTS
+// ═══════════════════════════════════════════════
+function showResults() {
+  const total = questions.length;
+  const pct   = Math.round((score / total) * 100);
+
+  document.getElementById('final-score').textContent = `${score} / ${total}`;
+
+  let msg, speech;
+  if (pct >= 90) {
+    msg    = 'Outstanding! You are a superstar! ⭐⭐⭐';
+    speech = 'Outstanding! You are an absolute superstar, Nikita! Amazing work today!';
+  } else if (pct >= 70) {
+    msg    = 'Excellent work! You\'re doing great! 🌟🌟';
+    speech = 'Excellent work, Nikita! You are doing so great!';
+  } else if (pct >= 50) {
+    msg    = 'Good effort! Keep practicing! 👍';
+    speech = 'Good effort, Nikita! Keep practicing and you will get even better!';
+  } else {
+    msg    = 'Keep it up! Practice makes perfect! 💪';
+    speech = 'Keep it up, Nikita! Practice makes perfect. I am so proud of you for trying!';
+  }
+
+  document.getElementById('final-msg').textContent = msg;
+  show('s-results');
+  speak(speech);
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    speak('Hello Nikita! Welcome to your speech exercises. Please choose an exercise to begin!');
+  }, 600);
+});
+</script>
+</body>
+</html>
